@@ -212,9 +212,12 @@ for (const [name, opts, compact] of profiles) {
       ok((await page.locator('main [draggable=true]').first().textContent()).includes('SC-01'), 'penomoran SC/SH otomatis')
 
       // Sketsa AI per shot + rencana musik
+      if (compact) await page.locator('main [draggable=true]').first().click() // di iPad panel detail terbuka saat kartu diketuk
       await page.waitForSelector('text=Status Syuting')
       await page.getByRole('button', { name: /Sketsa AI/ }).click()
-      await page.waitForFunction(() => !document.body.textContent.includes('Menggambar…'), null, { timeout: 15000 })
+      // CSP produksi memblokir waitForFunction (eval), jadi tunggu lewat polling biasa
+      for (let i = 0; i < 60 && stats.calls.filter((c) => c === 'submit_sketch').length < 5; i++) await page.waitForTimeout(250)
+      await page.locator('button:has-text("Menggambar…")').waitFor({ state: 'detached', timeout: 10000 })
       ok(stats.calls.filter((c) => c === 'submit_sketch').length === 5, 'tombol Sketsa AI per shot memanggil AI')
       if (compact) await page.getByRole('button', { name: 'Tutup panel' }).click()
       await page.getByRole('button', { name: 'Rencana musik' }).click()
