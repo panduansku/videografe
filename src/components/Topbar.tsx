@@ -13,6 +13,7 @@ export function Topbar() {
   const saveState = useStore((s) => s.saveState)
   const printLayout = useStore((s) => s.printLayout)
   const compact = useMedia(COMPACT_QUERY)
+  const wide = useMedia('(min-width: 1800px)') // hanya layar lebar yang muat semua setelan inline
   const st = useStore.getState
   const stats = projectStats(project)
 
@@ -75,7 +76,7 @@ export function Topbar() {
       <button className="btn !px-2" onClick={() => st().setView('dashboard')} title="Kembali ke dashboard" aria-label="Kembali ke dashboard">
         <Icon name="left" size={15} /> {!compact && 'Dashboard'}
       </button>
-      {!compact && (
+      {wide && (
         <div className="flex items-center gap-2 pr-1">
           <div className="flex h-7 w-7 items-center justify-center rounded-md bg-accent text-[#1a1407]">
             <Icon name="film" size={16} />
@@ -156,7 +157,7 @@ export function Topbar() {
       />
 
       {/* Pengaturan proyek: inline di layar lebar, popover di layar ringkas */}
-      {compact ? (
+      {!wide ? (
         <Popover
           width="w-64"
           trigger={() => (

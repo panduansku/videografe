@@ -177,7 +177,11 @@ for (const [name, opts, compact] of profiles) {
       await ctx.setOffline(false)
     }
 
-    // Kembali ke dashboard
+    // Kembali ke dashboard (setelah reload halaman berada di dashboard, jadi buka proyek dulu bila perlu)
+    if ((await page.getByRole('button', { name: 'Kembali ke dashboard' }).count()) === 0) {
+      await page.locator('[data-testid=project-card]').first().click()
+      await page.waitForSelector('main [draggable=true]')
+    }
     await page.getByRole('button', { name: 'Kembali ke dashboard' }).click()
     await page.waitForSelector('[data-testid=project-card]')
     ok((await page.locator('h1:has-text("Dashboard")').count()) === 1, 'tombol kembali ke dashboard berfungsi')
@@ -191,7 +195,7 @@ for (const [name, opts, compact] of profiles) {
       await page.getByRole('button', { name: /Buat dari cerita/ }).click()
       const create = page.getByRole('button', { name: /Buat Storyboard/ })
       ok(await create.isDisabled(), 'tombol Buat nonaktif sebelum cerita dan API key terisi')
-      await page.getByLabel('Cerita').fill('Seorang perantau pulang ke desa setelah sepuluh tahun dan menemukan sawah masa kecilnya telah menjadi jalan raya.')
+      await page.getByLabel('Cerita', { exact: true }).fill('Seorang perantau pulang ke desa setelah sepuluh tahun dan menemukan sawah masa kecilnya telah menjadi jalan raya.')
       await page.getByLabel('API key').fill('sk-ant-test-key-1234567890')
       await create.click()
       await page.waitForSelector('main [draggable=true]', { timeout: 20000 })
