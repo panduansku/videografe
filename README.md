@@ -15,6 +15,17 @@ Alternatif tanpa Node di PC: unggah folder ini ke repo GitHub, buka tab **Action
 
 Catatan: installer belum ditandatangani (code signing), jadi Windows SmartScreen bisa menampilkan "Windows protected your PC". Klik **More info → Run anyway**. Untuk menghilangkannya perlu sertifikat code signing berbayar.
 
+## Cerita → storyboard otomatis (AI)
+
+Dari **Dashboard → Buat dari cerita**: tulis cerita/rencana film, pilih durasi, jumlah shot, aspect ratio dan gaya, lalu AI membuat:
+- daftar shot lengkap (size, angle, gerakan kamera, lensa, lighting, audio, catatan, durasi, penomoran SC/SH),
+- sketsa garis tiap frame (SVG, bisa ditambah anotasi manual atau dibuat ulang per shot lewat tombol **Sketsa AI**),
+- **Rencana Musik** (tempo, nada dasar, instrumen, struktur dinamika, cue per scene, dan prompt siap tempel ke Suno/Udio) dengan pratinjau nada sintesis sederhana.
+
+Syarat: **API key Anthropic** milik Anda (console.anthropic.com → API Keys), diisi di dialog tersebut. Pemakaian ditagih ke akun Anthropic Anda (satu storyboard = 1 panggilan cerita + 1 panggilan per sketsa). Kunci disimpan hanya di perangkat, tidak ikut ekspor JSON, dan dikirim langsung ke api.anthropic.com. Butuh internet hanya saat membuat dengan AI; editor tetap offline.
+
+Batasan: sketsa AI adalah panduan komposisi berupa gambar garis sederhana, bukan ilustrasi final. Musik berupa rencana dan prompt, bukan lagu jadi.
+
 ## Versi iPad / browser (PWA)
 
 Alamat: `https://panduansku.github.io/videografe/` (aktif setelah GitHub Pages diaktifkan, lihat di bawah).
