@@ -222,7 +222,7 @@ for (const [name, opts, compact] of profiles) {
       if (compact) await page.getByRole('button', { name: 'Tutup panel' }).click()
       await page.getByRole('button', { name: 'Rencana musik' }).click()
       await page.waitForSelector('text=Rencana Musik')
-      ok((await page.locator('input[type=number]').first().inputValue()) === '84', 'rencana musik dari AI tampil (84 BPM)')
+      ok((await page.getByRole('dialog').locator('input[type=number]').first().inputValue()) === '84', 'rencana musik dari AI tampil (84 BPM)')
       ok((await page.locator('text=SC-01').count()) >= 1, 'cue musik per scene tampil')
       await page.getByRole('button', { name: 'Pratinjau musik' }).click()
       await page.waitForTimeout(500)
