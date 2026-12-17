@@ -71,17 +71,20 @@ export function Topbar() {
 
   return (
     <header className="flex h-14 shrink-0 items-center gap-2 border-b border-line bg-panel px-3 lg:gap-3 lg:px-4">
-      {/* Logo */}
-      <div className="flex items-center gap-2 pr-1">
-        <div className="flex h-7 w-7 items-center justify-center rounded-md bg-accent text-[#1a1407]">
-          <Icon name="film" size={16} />
-        </div>
-        {!compact && (
+      {/* Kembali ke dashboard + logo */}
+      <button className="btn !px-2" onClick={() => st().setView('dashboard')} title="Kembali ke dashboard" aria-label="Kembali ke dashboard">
+        <Icon name="left" size={15} /> {!compact && 'Dashboard'}
+      </button>
+      {!compact && (
+        <div className="flex items-center gap-2 pr-1">
+          <div className="flex h-7 w-7 items-center justify-center rounded-md bg-accent text-[#1a1407]">
+            <Icon name="film" size={16} />
+          </div>
           <span className="text-[15px] font-bold tracking-tight">
             Shot<span className="text-accent">Flow</span>
           </span>
-        )}
-      </div>
+        </div>
+      )}
 
       {/* Menu proyek + nama */}
       <Popover
@@ -149,7 +152,7 @@ export function Topbar() {
         onChange={(e) => st().updateProject({ name: e.target.value })}
         spellCheck={false}
         aria-label="Nama proyek"
-        className={`${compact ? 'w-40 min-w-0 flex-1 sm:flex-none' : 'w-64'} rounded-md border border-transparent bg-transparent px-2 py-1 text-[15px] font-semibold outline-none hover:border-line focus:border-accent/70 focus:bg-panel2`}
+        className={`${compact ? 'w-40 min-w-0 flex-1' : 'w-64'} rounded-md border border-transparent bg-transparent px-2 py-1 text-[15px] font-semibold outline-none hover:border-line focus:border-accent/70 focus:bg-panel2`}
       />
 
       {/* Pengaturan proyek: inline di layar lebar, popover di layar ringkas */}
@@ -188,6 +191,10 @@ export function Topbar() {
 
       <button className="btn btn-primary" onClick={() => st().addShot(st().selectedId)} title="Tambah shot setelah shot terpilih (N)" aria-label="Tambah shot">
         <Icon name="plus" size={15} /> {!compact && 'Shot'}
+      </button>
+
+      <button className="btn" onClick={() => st().setMusicOpen(true)} title="Rencana musik" aria-label="Rencana musik">
+        <Icon name="music" size={15} /> {!compact && 'Musik'}
       </button>
 
       <Popover

@@ -69,6 +69,32 @@ export function PrintView() {
           </div>
         ))}
       </div>
+
+      {project.music && (
+        <div className="mt-6 break-inside-avoid border-t-2 border-black pt-2" style={{ breakInside: 'avoid' }}>
+          <div className="text-[12pt] font-bold">Rencana Musik</div>
+          <div className="mt-1 text-[9pt] text-neutral-700">
+            {project.music.mood} · {project.music.bpm} BPM · {project.music.key} {project.music.mode === 'minor' ? 'minor' : 'mayor'}
+          </div>
+          {project.music.brief && <p className="mt-1 text-[9pt]">{project.music.brief}</p>}
+          {project.music.instruments && (
+            <p className="mt-1 text-[9pt]">
+              <b>Instrumen:</b> {project.music.instruments}
+            </p>
+          )}
+          {project.music.structure && (
+            <p className="mt-1 text-[9pt]">
+              <b>Struktur:</b> {project.music.structure}
+            </p>
+          )}
+          {project.music.cues.map((c, i) => (
+            <p key={i} className="mt-0.5 text-[8.5pt]">
+              <b>SC-{c.scene}</b> — {c.mood}, {c.bpm} BPM, energi {c.energy}/5. {c.instruments}
+              {c.notes ? ` ${c.notes}` : ''}
+            </p>
+          ))}
+        </div>
+      )}
     </div>
   )
 }

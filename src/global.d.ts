@@ -9,6 +9,7 @@ interface ShotflowApi {
   saveFile(opts: { defaultName: string; filters: ShotflowFilter[]; data: string }): Promise<boolean>
   openFile(opts: { filters: ShotflowFilter[] }): Promise<{ name: string; data: string } | null>
   exportPdf(defaultName: string): Promise<boolean>
+  aiRequest(opts: { apiKey: string; body: string }): Promise<{ status: number; text: string }>
 }
 
 interface Window {

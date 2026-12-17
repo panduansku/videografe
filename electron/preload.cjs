@@ -7,4 +7,5 @@ contextBridge.exposeInMainWorld('shotflow', {
   saveFile: (opts) => ipcRenderer.invoke('file:save', opts),
   openFile: (opts) => ipcRenderer.invoke('file:open', opts),
   exportPdf: (defaultName) => ipcRenderer.invoke('export:pdf', defaultName),
+  aiRequest: (opts) => ipcRenderer.invoke('ai:request', opts),
 })

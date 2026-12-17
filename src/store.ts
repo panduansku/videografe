@@ -1,35 +1,48 @@
 import { create } from 'zustand'
-import type { AspectRatio, Persisted, PrintLayout, Project, Shot } from './types'
+import type { AspectRatio, MusicPlan, Persisted, PrintLayout, Project, Shot } from './types'
+import { DEFAULT_MODEL } from './constants'
 import { isCompact } from './lib/useMedia'
-import { blankShot, createFromTemplate, createProject, createSampleProject, normalizeProject, uid, withNumbers } from './lib/project'
+import { blankShot, createFromTemplate, createSampleProject, normalizeProject, uid, withNumbers } from './lib/project'
 
 type ProjectMeta = Partial<Pick<Project, 'name' | 'aspect' | 'fps' | 'defaultLens' | 'autoNumber'>>
+type Dialog = 'story' | 'key' | null
 
 interface State {
   ready: boolean
+  view: 'dashboard' | 'editor'
   projects: Project[]
   activeId: string
   selectedId: string | null
   cardSize: number
   printLayout: PrintLayout
+  ai: { apiKey: string; model: string }
   toast: string | null
   saveState: 'saved' | 'dirty'
   sketchId: string | null
   inspectorOpen: boolean
+  dialog: Dialog
+  musicOpen: boolean
 
   hydrate: (d: Persisted | null) => void
   notify: (msg: string) => void
+  setView: (v: 'dashboard' | 'editor') => void
   setCardSize: (n: number) => void
   setPrintLayout: (l: PrintLayout) => void
+  setAi: (patch: Partial<{ apiKey: string; model: string }>) => void
+  setDialog: (d: Dialog) => void
+  setMusicOpen: (b: boolean) => void
   select: (id: string | null) => void
   setSketch: (id: string | null) => void
   setInspector: (open: boolean) => void
 
+  openProject: (id: string) => void
   newProject: (template?: string) => void
   switchProject: (id: string) => void
   updateProject: (patch: ProjectMeta) => void
-  duplicateProject: () => void
+  setProjectMusic: (m: MusicPlan | null) => void
+  duplicateProject: (id?: string) => void
   deleteProject: () => void
+  removeProject: (id: string) => void
   addImportedProject: (p: Project) => void
 
   addShot: (afterId?: string | null) => string
@@ -52,48 +65,65 @@ export const useStore = create<State>()((set, get) => {
 
   return {
     ready: false,
+    view: 'dashboard',
     projects: [],
     activeId: '',
     selectedId: null,
     cardSize: 280,
     printLayout: 'portrait-2',
+    ai: { apiKey: '', model: DEFAULT_MODEL },
     toast: null,
     saveState: 'saved',
     sketchId: null,
     inspectorOpen: false,
+    dialog: null,
+    musicOpen: false,
 
     hydrate: (d) => {
-      let projects = (d?.projects ?? []).map((p) => normalizeProject(p, false))
-      if (!projects.length) projects = [createSampleProject()]
-      const activeId = projects.some((p) => p.id === d?.activeId) ? (d!.activeId as string) : projects[0].id
-      const active = projects.find((p) => p.id === activeId)!
+      const projects = d ? (d.projects ?? []).map((p) => normalizeProject(p, false)) : [createSampleProject()]
+      const activeId = projects.some((p) => p.id === d?.activeId) ? (d!.activeId as string) : (projects[0]?.id ?? '')
+      const active = projects.find((p) => p.id === activeId)
       set({
         ready: true,
+        view: 'dashboard',
         projects,
         activeId,
-        selectedId: active.shots[0]?.id ?? null,
+        selectedId: active?.shots[0]?.id ?? null,
         cardSize: typeof d?.cardSize === 'number' ? Math.min(460, Math.max(200, d.cardSize)) : 280,
         printLayout: d?.printLayout === 'landscape-3' || d?.printLayout === 'landscape-2' ? d.printLayout : 'portrait-2',
+        ai: {
+          apiKey: typeof d?.ai?.apiKey === 'string' ? d.ai.apiKey : '',
+          model: typeof d?.ai?.model === 'string' && d.ai.model ? d.ai.model : DEFAULT_MODEL,
+        },
       })
     },
 
     notify: (msg) => {
       set({ toast: msg })
       window.clearTimeout(toastTimer)
-      toastTimer = window.setTimeout(() => set({ toast: null }), 2400)
+      toastTimer = window.setTimeout(() => set({ toast: null }), 3200)
     },
 
+    setView: (v) => set({ view: v, sketchId: null, musicOpen: false, inspectorOpen: false }),
     setCardSize: (n) => set({ cardSize: n }),
     setPrintLayout: (l) => set({ printLayout: l }),
+    setAi: (patch) => set((s) => ({ ai: { ...s.ai, ...patch } })),
+    setDialog: (d) => set({ dialog: d }),
+    setMusicOpen: (b) => set({ musicOpen: b }),
     // Di layar ringkas (iPad) memilih shot langsung membuka panel inspector.
     select: (id) => set({ selectedId: id, inspectorOpen: id !== null && isCompact() }),
     setSketch: (id) => set({ sketchId: id }),
     setInspector: (open) => set({ inspectorOpen: open }),
 
     // ---------- proyek ----------
+    openProject: (id) => {
+      const p = get().projects.find((x) => x.id === id)
+      if (p) set({ activeId: id, selectedId: p.shots[0]?.id ?? null, sketchId: null, inspectorOpen: false, musicOpen: false, view: 'editor' })
+    },
+
     newProject: (template = 'blank') => {
       const p = createFromTemplate(template)
-      set((s) => ({ projects: [...s.projects, p], activeId: p.id, selectedId: p.shots[0].id }))
+      set((s) => ({ projects: [...s.projects, p], activeId: p.id, selectedId: p.shots[0]?.id ?? null, view: 'editor', inspectorOpen: false }))
     },
 
     switchProject: (id) => {
@@ -107,21 +137,43 @@ export const useStore = create<State>()((set, get) => {
         return patch.autoNumber ? withNumbers(next) : next
       }),
 
-    duplicateProject: () => {
-      const src = activeOf(get())
+    setProjectMusic: (m) => patchActive((p) => ({ ...p, music: m })),
+
+    duplicateProject: (id) => {
+      const s0 = get()
+      const src = s0.projects.find((p) => p.id === (id ?? s0.activeId))
+      if (!src) return
       const copy = normalizeProject(JSON.parse(JSON.stringify(src)), true)
       copy.name = `${src.name} (salinan)`
-      set((s) => ({ projects: [...s.projects, copy], activeId: copy.id, selectedId: copy.shots[0]?.id ?? null }))
+      set((s) =>
+        id
+          ? { projects: [...s.projects, copy] }
+          : { projects: [...s.projects, copy], activeId: copy.id, selectedId: copy.shots[0]?.id ?? null },
+      )
     },
+
+    removeProject: (id) =>
+      set((s) => {
+        const rest = s.projects.filter((p) => p.id !== id)
+        const wasActive = s.activeId === id
+        const activeId = wasActive ? (rest[0]?.id ?? '') : s.activeId
+        const a = rest.find((p) => p.id === activeId)
+        return {
+          projects: rest,
+          activeId,
+          selectedId: wasActive ? (a?.shots[0]?.id ?? null) : s.selectedId,
+          sketchId: null,
+          inspectorOpen: false,
+        }
+      }),
 
     deleteProject: () => {
-      const { projects, activeId } = get()
-      let rest = projects.filter((p) => p.id !== activeId)
-      if (!rest.length) rest = [createProject()]
-      set({ projects: rest, activeId: rest[0].id, selectedId: rest[0].shots[0]?.id ?? null, sketchId: null })
+      get().removeProject(get().activeId)
+      set({ view: 'dashboard', musicOpen: false })
     },
 
-    addImportedProject: (p) => set((s) => ({ projects: [...s.projects, p], activeId: p.id, selectedId: p.shots[0]?.id ?? null })),
+    addImportedProject: (p) =>
+      set((s) => ({ projects: [...s.projects, p], activeId: p.id, selectedId: p.shots[0]?.id ?? null, view: 'editor', inspectorOpen: false })),
 
     // ---------- shot ----------
     addShot: (afterId) => {

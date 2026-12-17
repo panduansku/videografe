@@ -48,3 +48,6 @@ export const STATUS_STYLE: Record<ShotStatus, { label: string; cls: string }> = 
   reshoot: { label: 'Reshoot', cls: 'bg-red-400/20 text-red-300' },
 }
 export const STATUS_LIST = Object.keys(STATUS_STYLE) as ShotStatus[]
+
+export const DEFAULT_MODEL = 'claude-sonnet-5-5'
+export const MODEL_SUGGESTIONS = ['claude-sonnet-5-5', 'claude-opus-5-5', 'claude-haiku-5-5']

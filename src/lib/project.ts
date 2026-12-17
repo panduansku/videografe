@@ -1,4 +1,4 @@
-import type { AspectRatio, Project, Shot, ShotSize, ShotStatus, Stroke } from '../types'
+import type { AspectRatio, MusicPlan, Project, Shot, ShotSize, ShotStatus, Stroke } from '../types'
 import { ASPECTS, SHOT_SIZES, STATUS_LIST } from '../constants'
 
 export const uid = (): string =>
@@ -32,6 +32,7 @@ export function blankShot(p: Pick<Project, 'defaultLens'>, ref?: Shot): Shot {
     notes: '',
     duration: ref?.duration ?? 3,
     status: 'planned',
+    sketchBrief: '',
     image: null,
     fit: 'cover',
     strokes: [],
@@ -62,6 +63,9 @@ export function createProject(name = 'Proyek Baru'): Project {
     fps: 24,
     defaultLens: '35mm',
     autoNumber: true,
+    story: '',
+    logline: '',
+    music: null,
     createdAt: now,
     updatedAt: now,
     shots: [],
@@ -83,6 +87,32 @@ export function createSampleProject(): Project {
 
 const str = (v: unknown, d: string): string => (typeof v === 'string' ? v : d)
 const num = (v: unknown, d: number): number => (typeof v === 'number' && isFinite(v) ? v : d)
+
+export function normalizeMusic(raw: any): MusicPlan | null {
+  if (!raw || typeof raw !== 'object') return null
+  const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v))
+  const cues = Array.isArray(raw.cues)
+    ? raw.cues.map((c: any) => ({
+        scene: str(c?.scene, ''),
+        mood: str(c?.mood, ''),
+        energy: clamp(Math.round(num(c?.energy, 3)), 1, 5),
+        bpm: clamp(Math.round(num(c?.bpm, 100)), 40, 200),
+        instruments: str(c?.instruments, ''),
+        notes: str(c?.notes, ''),
+      }))
+    : []
+  return {
+    brief: str(raw.brief, ''),
+    mood: str(raw.mood, ''),
+    bpm: clamp(Math.round(num(raw.bpm, 100)), 40, 200),
+    key: str(raw.key, 'C'),
+    mode: raw.mode === 'minor' ? 'minor' : 'major',
+    instruments: str(raw.instruments, ''),
+    structure: str(raw.structure, ''),
+    prompt: str(raw.prompt, ''),
+    cues,
+  }
+}
 
 function normalizeStroke(raw: any): Stroke | null {
   if (!raw || !Array.isArray(raw.pts)) return null
@@ -109,6 +139,7 @@ function normalizeShot(raw: any, fresh: boolean, defaultLens: string): Shot {
     notes: str(raw?.notes, ''),
     duration: Math.max(0, num(raw?.duration, 3)),
     status: (STATUS_LIST.includes(raw?.status) ? raw.status : 'planned') as ShotStatus,
+    sketchBrief: str(raw?.sketchBrief, ''),
     image: typeof raw?.image === 'string' && raw.image.startsWith('data:image/') ? raw.image : null,
     fit: raw?.fit === 'contain' ? 'contain' : 'cover',
     strokes: Array.isArray(raw?.strokes) ? (raw.strokes.map(normalizeStroke).filter(Boolean) as Stroke[]) : [],
@@ -128,6 +159,9 @@ export function normalizeProject(raw: any, fresh: boolean): Project {
     fps: num(raw?.fps, 24),
     defaultLens,
     autoNumber: raw?.autoNumber !== false,
+    story: str(raw?.story, ''),
+    logline: str(raw?.logline, ''),
+    music: normalizeMusic(raw?.music),
     createdAt: num(raw?.createdAt, now),
     updatedAt: num(raw?.updatedAt, now),
     shots,

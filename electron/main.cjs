@@ -49,9 +49,13 @@ function createWindow() {
         const count = () => win.webContents.executeJavaScript("document.querySelectorAll('[draggable=true]').length")
         await wait(1500)
         const hasApi = await win.webContents.executeJavaScript('!!window.shotflow')
-        const before = await count()
         if (!hasApi) return fail('window.shotflow tidak tersedia')
-        if (before < 1) return fail('kartu shot tidak muncul')
+        const projectCards = await win.webContents.executeJavaScript("document.querySelectorAll('[data-testid=project-card]').length")
+        if (projectCards < 1) return fail('dashboard tidak menampilkan proyek')
+        await win.webContents.executeJavaScript("document.querySelector('[data-testid=project-card]').click()")
+        await wait(800)
+        const before = await count()
+        if (before < 1) return fail('kartu shot tidak muncul setelah membuka proyek')
         await win.webContents.executeJavaScript(
           "Array.from(document.querySelectorAll('button')).find((b) => b.textContent.trim() === 'Tambah shot').click()",
         )
@@ -59,7 +63,7 @@ function createWindow() {
         const after = await count()
         if (after !== before + 1) return fail(`tambah shot gagal (${before} -> ${after})`)
         const saved = await fs.readFile(dataFile(), 'utf8').then((t) => JSON.parse(t)).catch(() => null)
-        if (!saved || !saved.projects || !saved.projects[0] || saved.projects[0].shots.length !== after) return fail('autosave tidak sesuai')
+        if (!saved || !saved.projects || !saved.projects.some((p) => p.shots.length === after)) return fail('autosave tidak sesuai')
         console.log(`SMOKE OK: ${before} -> ${after} shot, autosave valid`)
         app.exit(0)
       } catch (e) {
@@ -138,6 +142,20 @@ ipcMain.handle('export:pdf', async (e, defaultName) => {
   if (res.canceled || !res.filePath) return false
   await fs.writeFile(res.filePath, pdf)
   return true
+})
+
+// ---------- IPC: permintaan AI (dari proses utama agar bebas CORS, tujuan dikunci ke api.anthropic.com) ----------
+ipcMain.handle('ai:request', async (_e, opts) => {
+  if (!opts || typeof opts.apiKey !== 'string' || typeof opts.body !== 'string' || opts.body.length > 200000) {
+    return { status: 400, text: JSON.stringify({ error: { message: 'Permintaan tidak valid' } }) }
+  }
+  const res = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', 'x-api-key': opts.apiKey, 'anthropic-version': '2023-06-01' },
+    body: opts.body,
+    signal: AbortSignal.timeout(240000),
+  })
+  return { status: res.status, text: await res.text() }
 })
 
 // ---------- lifecycle ----------

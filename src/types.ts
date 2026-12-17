@@ -5,6 +5,27 @@ export type Tool = 'pen' | 'line' | 'arrow'
 export type PrintLayout = 'portrait-2' | 'landscape-3' | 'landscape-2'
 
 /** Koordinat dinormalisasi 0..1 relatif terhadap frame, sehingga aman saat aspect ratio berubah. */
+export interface MusicCue {
+  scene: string
+  mood: string
+  energy: number // 1-5
+  bpm: number
+  instruments: string
+  notes: string
+}
+
+export interface MusicPlan {
+  brief: string
+  mood: string
+  bpm: number
+  key: string
+  mode: 'major' | 'minor'
+  instruments: string
+  structure: string
+  prompt: string // prompt siap tempel ke generator musik AI (Suno/Udio)
+  cues: MusicCue[]
+}
+
 export interface Stroke {
   id: string
   tool: Tool
@@ -26,6 +47,7 @@ export interface Shot {
   notes: string
   duration: number // detik
   status: ShotStatus
+  sketchBrief: string // arahan komposisi untuk sketsa AI
   image: string | null // data URL (sudah dikompres)
   fit: 'cover' | 'contain'
   strokes: Stroke[]
@@ -38,6 +60,9 @@ export interface Project {
   fps: number
   defaultLens: string
   autoNumber: boolean
+  story: string
+  logline: string
+  music: MusicPlan | null
   createdAt: number
   updatedAt: number
   shots: Shot[]
@@ -49,4 +74,5 @@ export interface Persisted {
   activeId: string
   cardSize: number
   printLayout: PrintLayout
+  ai?: { apiKey: string; model: string }
 }

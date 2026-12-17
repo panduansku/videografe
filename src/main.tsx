@@ -17,6 +17,7 @@ function setupAutosave() {
       activeId: s.activeId,
       cardSize: s.cardSize,
       printLayout: s.printLayout,
+      ai: s.ai,
     })
     if (ok) useStore.setState({ saveState: 'saved' })
     else useStore.getState().notify('Gagal menyimpan otomatis (penyimpanan penuh?). Ekspor JSON untuk cadangan.')
@@ -24,7 +25,7 @@ function setupAutosave() {
 
   useStore.subscribe((s, prev) => {
     if (!s.ready) return
-    if (s.projects !== prev.projects || s.activeId !== prev.activeId || s.cardSize !== prev.cardSize || s.printLayout !== prev.printLayout) {
+    if (s.projects !== prev.projects || s.activeId !== prev.activeId || s.cardSize !== prev.cardSize || s.printLayout !== prev.printLayout || s.ai !== prev.ai) {
       useStore.setState({ saveState: 'dirty' })
       window.clearTimeout(timer)
       timer = window.setTimeout(flush, 500)

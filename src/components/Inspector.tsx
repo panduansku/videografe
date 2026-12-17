@@ -1,8 +1,9 @@
-import { useRef, type DragEvent, type ReactNode } from 'react'
+import { useRef, useState, type DragEvent, type ReactNode } from 'react'
 import { useActive, useStore } from '../store'
 import { ANGLES, LENS_SUGGESTIONS, MOVEMENTS, SHOT_SIZES, STATUS_LIST, STATUS_STYLE, ratioOf } from '../constants'
 import { fmtDuration, shotLabel } from '../lib/project'
 import { firstImageFile, setShotImage } from '../lib/image'
+import { drawSketch } from '../lib/ai'
 import type { Shot, ShotSize } from '../types'
 import { Frame } from './Frame'
 import { Icon } from './Icon'
@@ -29,6 +30,7 @@ export function Inspector({ onClose }: { onClose?: () => void } = {}) {
   const project = useActive()
   const selectedId = useStore((s) => s.selectedId)
   const fileRef = useRef<HTMLInputElement>(null)
+  const [aiBusy, setAiBusy] = useState(false)
   const shot = project.shots.find((s) => s.id === selectedId)
 
   if (!shot) {
@@ -49,6 +51,23 @@ export function Inspector({ onClose }: { onClose?: () => void } = {}) {
     if (f) {
       e.preventDefault()
       void setShotImage(shot.id, f)
+    }
+  }
+
+  const aiSketch = async () => {
+    const { ai, setDialog, notify } = st()
+    if (!ai.apiKey) {
+      setDialog('key')
+      return
+    }
+    setAiBusy(true)
+    try {
+      set({ image: await drawSketch(ai, project, shot), fit: 'cover' })
+      notify('Sketsa AI dibuat. Gunakan "Sketsa" untuk menambah anotasi.')
+    } catch (e) {
+      notify(e instanceof Error ? e.message : 'Gagal membuat sketsa AI.')
+    } finally {
+      setAiBusy(false)
     }
   }
 
@@ -119,6 +138,9 @@ export function Inspector({ onClose }: { onClose?: () => void } = {}) {
           <button className="btn" onClick={() => st().setSketch(shot.id)}>
             <Icon name="pencil" size={14} /> Sketsa
           </button>
+          <button className="btn" disabled={aiBusy} onClick={aiSketch} title="Gambar sketsa frame ini dengan AI">
+            <Icon name="spark" size={14} /> {aiBusy ? 'Menggambar…' : 'Sketsa AI'}
+          </button>
           {shot.image && (
             <>
               <button className="btn btn-ghost" onClick={() => set({ fit: shot.fit === 'cover' ? 'contain' : 'cover' })} title="Isi penuh frame / tampilkan utuh">
@@ -135,6 +157,13 @@ export function Inspector({ onClose }: { onClose?: () => void } = {}) {
             </button>
           )}
         </div>
+        <input
+          className="input mt-2 !py-1 text-[12px]"
+          value={shot.sketchBrief}
+          onChange={(e) => set({ sketchBrief: e.target.value })}
+          placeholder="Arahan komposisi untuk Sketsa AI (opsional)"
+          aria-label="Arahan sketsa AI"
+        />
         <input
           ref={fileRef}
           type="file"
